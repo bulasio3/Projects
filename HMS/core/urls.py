@@ -33,6 +33,9 @@ urlpatterns = [
 
    path('pharmacy/', views.pharmacy_view, name='pharmacy_view'),
     path('laboratory/', views.lab_view, name='lab_view'),
+    path('laboratory/request/', views.lab_request_create, name='lab_request_create'),
+    path('laboratory/<int:pk>/update/', views.lab_test_update, name='lab_test_update'),
+    path('laboratory/<int:pk>/result/', views.lab_result_edit, name='lab_result_edit'),
 
     path('invoices/new/', views.invoice_create, name='invoice_create'),
     path('invoices/', views.billing_view, name='invoice_list'),
