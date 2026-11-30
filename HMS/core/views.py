@@ -262,8 +262,25 @@ def appointment_list(request):
     if request.user.role == 'doctor':
         doctor = Doctor.objects.filter(user=request.user).first()
         appointments = appointments.filter(doctor=doctor) if doctor else appointments.none()
+    q = request.GET.get('q', '').strip()
+    selected_status = request.GET.get('status', '').strip()
+    selected_date = request.GET.get('date', '').strip()
+    valid_statuses = {value for value, label in Appointment.STATUS}
+    if q:
+        appointments = appointments.filter(Q(patient__full_name__icontains=q) | Q(patient__code__icontains=q) | Q(patient__phone__icontains=q) | Q(doctor__user__first_name__icontains=q) | Q(doctor__user__last_name__icontains=q))
+    if selected_status in valid_statuses:
+        appointments = appointments.filter(status=selected_status)
+    else:
+        selected_status = ''
+    if selected_date:
+        appointments = appointments.filter(date=selected_date)
     appointments = appointments.order_by('-date', 'time')
-    return render(request, 'appointments/list.html', {'appointments': appointments, 'today': timezone.now().date(), 'page_title': 'Appointments', 'active_nav': 'appointments'})
+    return render(request, 'appointments/list.html', {
+        'appointments': appointments, 'today': timezone.now().date(),
+        'page_title': 'Appointments', 'active_nav': 'appointments',
+        'q': q, 'selected_status': selected_status, 'selected_date': selected_date,
+        'status_choices': Appointment.STATUS,
+    })
 
 @login_required
 @role_required(['admin', 'reception'])
@@ -279,18 +296,29 @@ def appointment_create(request):
 
 @login_required
 @role_required(['admin', 'reception', 'doctor', 'nurse'])
+@login_required
+@role_required(['admin', 'reception', 'doctor', 'nurse'])
 def appointment_update_status(request, pk, status):
+    if request.method != 'POST':
+        raise PermissionDenied
     appt = get_object_or_404(Appointment, pk=pk)
     if request.user.role == 'doctor':
         doctor = Doctor.objects.filter(user=request.user).first()
         if not doctor or appt.doctor_id != doctor.pk:
             raise PermissionDenied
-    if status in dict(Appointment.STATUS):
+    transitions = {
+        'pending': ['confirmed', 'cancelled'],
+        'confirmed': ['checked_in', 'cancelled', 'no_show'],
+        'checked_in': ['in_progress', 'cancelled', 'no_show'],
+        'in_progress': ['completed'],
+    }
+    if status in transitions.get(appt.status, []):
         appt.status = status
-        appt.save()
-        messages.success(request, f'Status updated to {appt.get_status_display()}.')
+        appt.save(update_fields=['status'])
+        messages.success(request, f'Appointment status updated to {appt.get_status_display()}.')
+    else:
+        messages.error(request, 'That status change is not allowed for this appointment.')
     return redirect('appointment_list')
-
 
 # --- CALL CENTER ---
 @login_required
