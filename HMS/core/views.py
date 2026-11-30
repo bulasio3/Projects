@@ -4,7 +4,7 @@ from django.contrib import messages
 from django.db.models import Q
 from django.utils import timezone
 from .models import *
-from .forms import PatientForm, AppointmentForm, StaffUserForm, HospitalSettingsForm, AppointmentConfigurationForm, NotificationSettingsForm, SystemPreferencesForm, InvoiceForm, CallLogForm, CallbackRequestForm
+from .forms import PatientForm, AppointmentForm, StaffUserForm, HospitalSettingsForm, AppointmentConfigurationForm, NotificationSettingsForm, SystemPreferencesForm, InvoiceForm, CallLogForm, CallbackRequestForm, MedicalRecordForm
 from django.core.exceptions import PermissionDenied
 from functools import wraps
 
@@ -288,6 +288,33 @@ def patient_edit(request, pk):
         messages.success(request, 'Patient updated.')
         return redirect('patient_detail', pk=pk)
     return render(request, 'patients/form.html', {'form': form, 'patient': patient, 'page_title': f'Edit {patient.full_name}', 'active_nav': 'patients'})
+
+@login_required
+@role_required(['doctor'])
+def medical_record_create(request, patient_pk):
+    doctor = get_object_or_404(Doctor, user=request.user)
+    patient = get_object_or_404(Patient, pk=patient_pk)
+    appointment_id = request.GET.get('appointment') or request.POST.get('appointment')
+    appointment = None
+    if appointment_id:
+        appointment = get_object_or_404(Appointment, pk=appointment_id, patient=patient, doctor=doctor)
+    if request.method == 'POST':
+        form = MedicalRecordForm(request.POST)
+        if form.is_valid():
+            record = form.save(commit=False)
+            record.patient = patient
+            record.doctor = doctor
+            record.appointment = appointment
+            record.save()
+            messages.success(request, 'Clinical note saved to the patient record.')
+            return redirect('patient_detail', pk=patient.pk)
+    else:
+        form = MedicalRecordForm(initial={'appointment': appointment.pk if appointment else None})
+    return render(request, 'patients/medical_record_form.html', {
+        'form': form, 'patient': patient, 'appointment': appointment,
+        'page_title': 'New Clinical Note', 'active_nav': 'patients',
+    })
+
 
 @login_required
 @role_required(['admin', 'reception', 'doctor', 'nurse'])
