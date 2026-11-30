@@ -20,6 +20,7 @@ urlpatterns = [
     path('patients/<int:pk>/', views.patient_detail, name='patient_detail'),
     path('patients/<int:pk>/edit/', views.patient_edit, name='patient_edit'),
     path('patients/<int:patient_pk>/clinical-note/new/', views.medical_record_create, name='medical_record_create'),
+    path('patients/<int:patient_pk>/vitals/new/', views.vital_signs_create, name='vital_signs_create'),
 
     path('appointments/', views.appointment_list, name='appointment_list'),
     path('appointments/new/', views.appointment_create, name='appointment_create'),
