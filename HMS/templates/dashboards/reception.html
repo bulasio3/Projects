@@ -6,7 +6,26 @@
 .reception-hero h2{font-size:23px;color:#1e3a5f;margin:4px 0 6px}.reception-hero p{color:#718096;font-size:13px}.reception-eyebrow{font-size:10px;font-weight:800;letter-spacing:1.3px;color:#159b9b}
 .reception-actions{display:flex;gap:10px;flex-wrap:wrap}.reception-actions a,.reception-link{display:inline-flex;align-items:center;gap:7px;padding:10px 14px;border-radius:9px;text-decoration:none;font-size:13px;font-weight:700}
 .reception-primary{background:#159b9b;color:white}.reception-secondary{background:#fff;border:1px solid #dce5eb;color:#1e3a5f}
-.reception-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:15px;margin-bottom:20px}.reception-stat{background:#fff;border:1px solid #e8edf3;border-radius:13px;padding:18px}.reception-stat label{display:block;color:#718096;font-size:12px;margin-bottom:10px}.reception-stat strong{font-size:27px;color:#1e3a5f}.reception-stat small{display:block;color:#7b8794;margin-top:5px}
+.reception-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:15px;margin-bottom:20px}
+.reception-operations{margin-bottom:18px}
+.reception-ops-date{padding:7px 10px;border-radius:8px;background:#f0f6f8;color:#60758a;font-size:11px;font-weight:700;white-space:nowrap}
+.reception-ops-progress-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-bottom:17px}
+.reception-ops-progress-card{padding:15px;background:#f8fafc;border:1px solid #e9eef3;border-radius:11px}
+.reception-ops-progress-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;color:#536579;font-size:12px;font-weight:700}
+.reception-ops-progress-heading strong{color:#1e3a5f;font-size:17px;font-variant-numeric:tabular-nums}
+.reception-ops-track{height:8px;margin:11px 0 8px;overflow:hidden;border-radius:20px;background:#e6edf2}
+.reception-ops-track span{display:block;height:100%;border-radius:20px;background:#159b9b;transition:width .2s ease}
+.reception-ops-track.completed span{background:#21834a}
+.reception-ops-progress-card>small{color:#8190a2;font-size:10px;line-height:1.5}
+.reception-ops-status-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:9px}
+.reception-ops-status-grid>div{display:grid;grid-template-columns:9px 1fr;align-items:center;gap:5px 7px;padding:11px 10px;border:1px solid #edf1f5;border-radius:9px;background:#fff}
+.reception-ops-status-grid small{color:#7b8794;font-size:10px;line-height:1.3}
+.reception-ops-status-grid strong{grid-column:2;color:#1e3a5f;font-size:18px;font-variant-numeric:tabular-nums}
+.reception-ops-dot{width:8px;height:8px;border-radius:50%;background:#d69b35}
+.reception-ops-dot.active{background:#159b9b}.reception-ops-dot.done{background:#21834a}.reception-ops-dot.noshow{background:#d97757}.reception-ops-dot.cancelled{background:#9aa7b4}.reception-ops-dot.followup{background:#6685bd}
+@media(max-width:900px){.reception-ops-status-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:600px){.reception-ops-progress-grid{grid-template-columns:1fr}.reception-ops-status-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.reception-ops-date{display:none}}
+.reception-stat{background:#fff;border:1px solid #e8edf3;border-radius:13px;padding:18px}.reception-stat label{display:block;color:#718096;font-size:12px;margin-bottom:10px}.reception-stat strong{font-size:27px;color:#1e3a5f}.reception-stat small{display:block;color:#7b8794;margin-top:5px}
 .reception-layout{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(280px,1fr);gap:18px;margin-bottom:18px}.reception-panel{background:#fff;border:1px solid #e8edf3;border-radius:14px;padding:20px;min-width:0}.reception-panel-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:16px}.reception-panel-head h2{font-size:16px;color:#1e3a5f}.reception-panel-head a{font-size:12px;color:#159b9b;text-decoration:none;font-weight:700}
 .reception-flow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.reception-flow-col{background:#f7f9fb;border:1px solid #e9eef3;border-radius:11px;padding:12px}.reception-flow-col h3{font-size:12px;color:#536579;margin-bottom:10px}.reception-flow-col h3 span{float:right;background:#e8eef4;border-radius:20px;padding:2px 7px}.reception-flow-item{background:#fff;border:1px solid #e6edf2;border-radius:8px;padding:10px;margin-top:8px}.reception-flow-item strong{display:block;font-size:12px;color:#26394d}.reception-flow-item span{display:block;font-size:11px;color:#7b8794;margin-top:4px}.reception-empty{font-size:12px;color:#8a96a3;padding:8px 0}
 .reception-table-wrap{overflow-x:auto}.reception-table{width:100%;border-collapse:collapse;font-size:12px}.reception-table th{text-align:left;color:#7b8794;font-weight:600;padding:10px 8px;border-bottom:1px solid #e9eef3}.reception-table td{padding:12px 8px;border-bottom:1px solid #f0f3f6;color:#405268}.reception-table td strong{display:block;color:#26394d;font-size:12px}.reception-status{display:inline-block;padding:4px 8px;border-radius:20px;background:#eef4f8;color:#536579;font-size:10px;font-weight:700}.reception-status.checked_in{background:#fff4df;color:#9a6700}.reception-status.in_progress{background:#e6f5f4;color:#087f78}.reception-status.completed{background:#eaf7ef;color:#21834a}
@@ -29,6 +48,30 @@
   <div class="reception-stat"><label>With doctor</label><strong>{{ with_doctor_count }}</strong><small>Consultations in progress</small></div>
   <div class="reception-stat"><label>Pending callbacks</label><strong>{{ pending_callback_count }}</strong><small>Follow-ups to handle</small></div>
 </div>
+
+<section class="reception-panel reception-operations">
+  <div class="reception-panel-head"><div><h2>Daily Operations Overview</h2><p class="reception-queue-sub">A live snapshot of today’s appointment progress and front-desk workload</p></div><span class="reception-ops-date">{{ today|date:system_date_format }}</span></div>
+  <div class="reception-ops-progress-grid">
+    <div class="reception-ops-progress-card">
+      <div class="reception-ops-progress-heading"><span>Patient arrivals and progress</span><strong>{{ daily_arrived_percent }}%</strong></div>
+      <div class="reception-ops-track"><span style="width:{{ daily_arrived_percent }}%"></span></div>
+      <small>{{ daily_arrived_count }} of {{ today_appointment_count }} appointments have reached check-in or beyond</small>
+    </div>
+    <div class="reception-ops-progress-card">
+      <div class="reception-ops-progress-heading"><span>Consultations completed</span><strong>{{ daily_completed_percent }}%</strong></div>
+      <div class="reception-ops-track completed"><span style="width:{{ daily_completed_percent }}%"></span></div>
+      <small>{{ completed_today_count }} completed out of {{ today_appointment_count }} scheduled appointments</small>
+    </div>
+  </div>
+  <div class="reception-ops-status-grid">
+    <div><span class="reception-ops-dot pending"></span><small>Awaiting arrival</small><strong>{{ pending_today_count }}</strong></div>
+    <div><span class="reception-ops-dot active"></span><small>Active consultations</small><strong>{{ with_doctor_count }}</strong></div>
+    <div><span class="reception-ops-dot done"></span><small>Completed</small><strong>{{ completed_today_count }}</strong></div>
+    <div><span class="reception-ops-dot noshow"></span><small>No-show</small><strong>{{ no_show_today_count }}</strong></div>
+    <div><span class="reception-ops-dot cancelled"></span><small>Cancelled</small><strong>{{ cancelled_today_count }}</strong></div>
+    <div><span class="reception-ops-dot followup"></span><small>Callbacks pending</small><strong>{{ pending_callback_count }}</strong></div>
+  </div>
+</section>
 
 <section class="reception-panel reception-queue">
   <div class="reception-panel-head"><div><h2>Smart Patient Queue</h2><p class="reception-queue-sub">Patients checked in and patients currently consulting</p></div><a href="{% url 'appointment_list' %}">Manage appointments →</a></div>
