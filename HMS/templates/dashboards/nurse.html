@@ -1,29 +1,27 @@
 {% extends 'base.html' %}
-{% block title %}Nurse Dashboard — MediCare{% endblock %}
-
+{% block title %}Nurse Clinical Workspace — MediCare{% endblock %}
 {% block content %}
-<div class="stats">
-  {% include 'partials/stat_card.html' with label="Patients in Ward" value=today_appointments|length sub="Active" icon="bed-double" %}
-  {% include 'partials/stat_card.html' with label="Medications Due" value="—" sub="Check schedule" tone="warn" icon="pill" %}
-  {% include 'partials/stat_card.html' with label="Vitals Pending" value="—" sub="This hour" tone="danger" icon="heart-pulse" %}
-  {% include 'partials/stat_card.html' with label="Status" value="On Duty" sub="All good" tone="success" icon="check-circle" %}
+<section class="panel" style="margin-bottom:20px;">
+  <div class="panel-head"><div><span class="panel-kicker">NURSING WORKSPACE</span><h2>Patient care overview</h2><p>Monitor active consultations and keep patient observations up to date.</p></div><span class="role-tag">Nursing staff</span></div>
+  <div class="stats">
+    {% include 'partials/stat_card.html' with label="Patients to attend" value=nurse_patient_count sub="Checked in or with doctor" icon="users" %}
+    {% include 'partials/stat_card.html' with label="Active appointments" value=today_appointments|length sub="Today's queue" icon="calendar-clock" %}
+    {% include 'partials/stat_card.html' with label="Recent observations" value=recent_vitals|length sub="Latest recorded entries" icon="heart-pulse" %}
+    {% include 'partials/stat_card.html' with label="Care status" value="On duty" sub="Nursing workspace" tone="success" icon="check-circle" %}
+  </div>
+</section>
+<div class="panel" style="margin-bottom:20px;">
+  <div class="panel-head"><div><span class="panel-kicker">ACTIVE CARE</span><h2><i data-lucide="users" class="head-icon"></i> Patients requiring attention</h2></div></div>
+  <div style="overflow-x:auto;"><table><thead><tr><th>Patient</th><th>Patient ID</th><th>Doctor</th><th>Appointment</th><th>Status</th><th>Action</th></tr></thead><tbody>
+  {% for a in today_appointments %}<tr><td><strong>{{ a.patient.full_name }}</strong></td><td>{{ a.patient.code }}</td><td>Dr. {{ a.doctor.user.get_full_name|default:a.doctor.user.username }}</td><td>{{ a.time|time:system_time_format }}</td><td>{% include 'partials/pill.html' with text=a.get_status_display tone="blue" %}</td><td><a class="btn-ghost" href="{% url 'patient_detail' a.patient.pk %}">Open patient chart</a></td></tr>
+  {% empty %}<tr><td colspan="6" style="text-align:center;padding:24px;color:#718096;">No checked-in or active patients at the moment.</td></tr>{% endfor %}
+  </tbody></table></div>
 </div>
 <div class="panel">
-  <div class="panel-head"><h2><i data-lucide="bed-double" class="head-icon"></i> My Patients</h2></div>
-  <table>
-    <thead><tr><th>Patient</th><th>Doctor</th><th>Time</th><th>Status</th></tr></thead>
-    <tbody>
-      {% for a in today_appointments %}
-      <tr>
-        <td>{{ a.patient.full_name }}</td>
-        <td>Dr. {{ a.doctor.user.last_name }}</td>
-        <td>{{ a.time|time:"H:i" }}</td>
-        <td>{% include 'partials/pill.html' with text=a.get_status_display tone="blue" %}</td>
-      </tr>
-      {% empty %}
-      <tr><td colspan="4" style="text-align:center;color:#6b7a8f;padding:20px;">No active patients.</td></tr>
-      {% endfor %}
-    </tbody>
-  </table>
+  <div class="panel-head"><div><span class="panel-kicker">OBSERVATION LOG</span><h2><i data-lucide="heart-pulse" class="head-icon"></i> Recently recorded vital signs</h2></div></div>
+  <div style="overflow-x:auto;"><table><thead><tr><th>Patient</th><th>Recorded</th><th>Blood pressure</th><th>Pulse</th><th>Temperature</th><th>SpO₂</th><th>Staff</th></tr></thead><tbody>
+  {% for v in recent_vitals %}<tr><td><a href="{% url 'patient_detail' v.patient.pk %}">{{ v.patient.full_name }}</a></td><td>{{ v.recorded_at|date:system_date_format }} {{ v.recorded_at|time:system_time_format }}</td><td>{{ v.systolic_bp|default:"—" }}/{{ v.diastolic_bp|default:"—" }}</td><td>{{ v.pulse|default:"—" }}</td><td>{{ v.temperature|default:"—" }} °C</td><td>{{ v.oxygen_saturation|default:"—" }}%</td><td>{{ v.recorded_by.get_full_name|default:v.recorded_by.username|default:"—" }}</td></tr>
+  {% empty %}<tr><td colspan="7" style="text-align:center;padding:24px;color:#718096;">No vital signs have been recorded yet.</td></tr>{% endfor %}
+  </tbody></table></div>
 </div>
 {% endblock %}
