@@ -30,6 +30,75 @@ class AppointmentForm(forms.ModelForm):
             'notes': forms.Textarea(attrs={'rows': 2, 'class': 'form-control', 'placeholder': 'Additional information (optional)'}),
         }
 
+    def clean(self):
+        from datetime import datetime, timedelta
+        from django.utils import timezone
+        from .models import AppointmentConfiguration, Schedule
+
+        cleaned = super().clean()
+        doctor = cleaned.get('doctor')
+        appointment_date = cleaned.get('date')
+        appointment_time = cleaned.get('time')
+        if not (doctor and appointment_date and appointment_time):
+            return cleaned
+
+        today = timezone.localdate()
+        if appointment_date < today:
+            self.add_error('date', 'Appointments cannot be booked in the past.')
+            return cleaned
+
+        config, _ = AppointmentConfiguration.objects.get_or_create(pk=1)
+        day_names = ['monday','tuesday','wednesday','thursday','friday','saturday','sunday']
+        if not getattr(config, day_names[appointment_date.weekday()]):
+            self.add_error('date', 'The hospital is not configured to accept appointments on this day.')
+            return cleaned
+
+        if appointment_time < config.opening_time or appointment_time >= config.closing_time:
+            self.add_error('time', f'Choose a time within clinic hours ({config.opening_time.strftime("%H:%M")}–{config.closing_time.strftime("%H:%M")}).')
+            return cleaned
+
+        duration = config.appointment_duration
+        opening_dt = datetime.combine(appointment_date, config.opening_time)
+        chosen_dt = datetime.combine(appointment_date, appointment_time)
+        offset = (chosen_dt - opening_dt).total_seconds() / 60
+        if offset < 0 or offset % duration:
+            self.add_error('time', f'Appointment times must align with {duration}-minute clinic slots.')
+            return cleaned
+        if chosen_dt + timedelta(minutes=duration) > datetime.combine(appointment_date, config.closing_time):
+            self.add_error('time', 'The selected appointment would extend beyond closing time.')
+            return cleaned
+
+        if not doctor.is_available:
+            self.add_error('doctor', 'This doctor is currently marked unavailable.')
+            return cleaned
+
+        schedules = Schedule.objects.filter(doctor=doctor, day_of_week=appointment_date.weekday())
+        if schedules.exists():
+            schedule = schedules.first()
+            if appointment_time < schedule.start_time or (chosen_dt + timedelta(minutes=duration)).time() > schedule.end_time:
+                self.add_error('time', 'This appointment falls outside the doctor’s configured schedule.')
+                return cleaned
+
+        active_statuses = ['pending','confirmed','checked_in','in_progress']
+        existing = Appointment.objects.filter(
+            doctor=doctor, date=appointment_date, time=appointment_time,
+            status__in=active_statuses
+        ).exclude(pk=self.instance.pk if self.instance.pk else None)
+        if existing.exists():
+            self.add_error('time', 'This doctor already has an appointment in this time slot.')
+            return cleaned
+
+        day_count = Appointment.objects.filter(doctor=doctor, date=appointment_date,status__in=active_statuses).exclude(
+            pk=self.instance.pk if self.instance.pk else None
+        ).count()
+        if day_count >= config.max_appointments_per_doctor:
+            self.add_error('date', f'This doctor has reached the daily booking limit ({config.max_appointments_per_doctor}).')
+
+        if schedules.exists() and day_count >= schedule.max_slots:
+            self.add_error('date', f'The doctor’s schedule has reached its slot capacity ({schedule.max_slots}).')
+
+        return cleaned
+
 class StaffUserForm(forms.ModelForm):
     from .models import Department
     specialization = forms.CharField(required=False, max_length=100, widget=forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'e.g. General Practitioner'}))
