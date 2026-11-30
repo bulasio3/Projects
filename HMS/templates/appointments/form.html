@@ -6,6 +6,9 @@
     <div><span class="eyebrow">CLINICAL SCHEDULING</span><h2>{{ page_title }}</h2><p>Schedule a consultation by selecting a registered patient, an available doctor, and the appointment date and time.</p></div>
     <div class="form-hero-icon"><i data-lucide="calendar-clock"></i></div>
   </section>
+  <div class="panel" style="margin-bottom:16px;padding:16px 20px;border:1px solid #dcefeb;background:#f4fbfa;border-radius:12px;">
+    <div style="display:flex;gap:12px;align-items:flex-start;"><span style="display:grid;place-items:center;width:38px;height:38px;border-radius:10px;background:#e0f3f1;color:#0f766e;flex-shrink:0;"><i data-lucide="shield-check"></i></span><div><strong style="color:#174e63;">Smart scheduling checks are active</strong><p style="margin:5px 0 0;color:#62798b;font-size:12px;line-height:1.6;">Booking checks clinic opening hours, working days, slot duration, doctor availability, configured schedules and daily booking limits. Conflicting active appointments in the same doctor/time slot are blocked. Cancelled, completed and no-show bookings do not reserve slots.</p></div></div>
+  </div>
   <form method="post" class="form-shell">
     {% csrf_token %}
     {% if form.non_field_errors %}<div class="form-errors">{{ form.non_field_errors }}</div>{% endif %}
