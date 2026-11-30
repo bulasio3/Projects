@@ -29,6 +29,26 @@
   </div>
 </div>
 
+{% if current_role == 'doctor' %}
+<div class="panel" style="margin:20px 0;">
+  <div class="panel-head">
+    <h2><i data-lucide="file-medical" class="head-icon"></i> Clinical records</h2>
+    <a class="btn-primary" href="{% url 'medical_record_create' patient.pk %}"><i data-lucide="plus"></i> Add clinical note</a>
+  </div>
+  {% for record in records %}
+  <article style="padding:16px 0;border-bottom:1px solid var(--border-color,#e8edf3);">
+    <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+      <strong>Dr. {{ record.doctor.user.get_full_name|default:record.doctor.user.username }}</strong>
+      <small>{{ record.created_at|date:system_date_format }} · {{ record.created_at|time:system_time_format }}</small>
+    </div>
+    <p><strong>Diagnosis:</strong> {{ record.diagnosis|default:"Not recorded" }}</p>
+    <p><strong>Prescription:</strong> {{ record.prescription|default:"None recorded" }}</p>
+    {% if record.notes %}<p><strong>Clinical notes:</strong> {{ record.notes }}</p>{% endif %}
+  </article>
+  {% empty %}<p style="color:#718096;padding:16px 0;">No clinical notes have been recorded for this patient.</p>{% endfor %}
+</div>
+{% endif %}
+
 <div class="grid-2">
   <div class="panel">
     <div class="panel-head"><h2><i data-lucide="calendar" class="head-icon"></i> Appointments</h2></div>
