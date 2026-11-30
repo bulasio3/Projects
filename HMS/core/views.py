@@ -83,6 +83,13 @@ def dashboard(request):
         checked_in_today = today_qs.filter(status='checked_in')
         with_doctor_today = today_qs.filter(status='in_progress')
         completed_today = today_qs.filter(status='completed')
+        pending_today = today_qs.filter(status__in=['pending', 'confirmed'])
+        no_show_today = today_qs.filter(status='no_show')
+        cancelled_today = today_qs.filter(status='cancelled')
+        daily_total = today_qs.count()
+        daily_completed_percent = round((completed_today.count() / daily_total) * 100) if daily_total else 0
+        daily_arrived_count = checked_in_today.count() + with_doctor_today.count() + completed_today.count()
+        daily_arrived_percent = round((daily_arrived_count / daily_total) * 100) if daily_total else 0
         callbacks = CallbackRequest.objects.filter(status='pending').select_related('patient').order_by('-requested_at')
         patient_lookup_query = request.GET.get('patient_q', '').strip()
         patient_lookup_results = Patient.objects.all().order_by('-created_at')
@@ -102,6 +109,12 @@ def dashboard(request):
             'checked_in_count': checked_in_today.count(),
             'with_doctor_count': with_doctor_today.count(),
             'completed_today_count': completed_today.count(),
+            'pending_today_count': pending_today.count(),
+            'no_show_today_count': no_show_today.count(),
+            'cancelled_today_count': cancelled_today.count(),
+            'daily_completed_percent': daily_completed_percent,
+            'daily_arrived_count': daily_arrived_count,
+            'daily_arrived_percent': daily_arrived_percent,
             'active_today': active_today[:8],
             'queue_waiting': checked_in_today,
             'queue_in_progress': with_doctor_today,
