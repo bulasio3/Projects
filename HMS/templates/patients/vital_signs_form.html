@@ -1,0 +1,12 @@
+{% extends 'base.html' %}
+{% block title %}Record Vital Signs — MediCare{% endblock %}
+{% block content %}
+<div class="panel" style="max-width:1000px;margin:0 auto;">
+  <div class="panel-head"><div><span class="panel-kicker">NURSING OBSERVATIONS</span><h2>Record vital signs</h2><p>{{ patient.full_name }} · {{ patient.code }}</p></div><a class="btn-ghost" href="{% url 'patient_detail' patient.pk %}"><i data-lucide="arrow-left"></i> Patient chart</a></div>
+  <form method="post" class="form-grid">{% csrf_token %}
+    {% for field in form %}<div class="form-group" {% if field.name == 'notes' %}style="grid-column:1/-1;"{% endif %}><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}{% for error in field.errors %}<small class="text-danger">{{ error }}</small>{% endfor %}</div>{% endfor %}
+    {% for error in form.non_field_errors %}<p class="text-danger" style="grid-column:1/-1;">{{ error }}</p>{% endfor %}
+    <div style="grid-column:1/-1;display:flex;justify-content:flex-end;gap:10px;"><a class="btn-ghost" href="{% url 'patient_detail' patient.pk %}">Cancel</a><button type="submit" class="btn-primary"><i data-lucide="save"></i> Save observations</button></div>
+  </form>
+</div>
+{% endblock %}

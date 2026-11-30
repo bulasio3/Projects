@@ -1,0 +1,12 @@
+{% extends 'base.html' %}
+{% block title %}Request Laboratory Test — MediCare{% endblock %}
+{% block content %}
+<div class="panel" style="max-width:760px;">
+  <div class="panel-head"><h2><i data-lucide="flask-conical" class="head-icon"></i> Request a laboratory test</h2><a class="btn-ghost" href="{% url 'dashboard' %}">Back</a></div>
+  <p style="color:#718096;">Submit a diagnostic request to the laboratory queue. Select the patient and urgency level.</p>
+  <form method="post">{% csrf_token %}
+    {% for field in form %}<div style="margin:16px 0;"><label for="{{ field.id_for_label }}" style="display:block;font-weight:600;margin-bottom:6px;">{{ field.label }}</label>{{ field }}{% if field.errors %}<div class="field-error">{{ field.errors }}</div>{% endif %}</div>{% endfor %}
+    <button class="btn-primary" type="submit">Send laboratory request</button>
+  </form>
+</div>
+{% endblock %}

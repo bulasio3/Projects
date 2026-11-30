@@ -1,0 +1,13 @@
+<style>
+.reception-subnav{display:flex;gap:6px;align-items:center;overflow-x:auto;padding:9px 10px;margin:0 0 18px;background:#fff;border:1px solid #e5edf2;border-radius:12px;white-space:nowrap}
+.reception-subnav a{display:inline-flex;align-items:center;gap:7px;padding:9px 12px;border-radius:8px;text-decoration:none;color:#60758a;font-size:12px;font-weight:700}
+.reception-subnav a.active{background:#e8f6f5;color:#087f78}.reception-subnav a:hover{background:#f3f7f9}
+</style>
+<nav class="reception-subnav" aria-label="Reception workspace navigation">
+<a href="{% url 'dashboard' %}" class="{% if active_nav == 'dashboard' %}active{% endif %}"><i data-lucide="layout-dashboard"></i>Overview</a>
+<a href="{% url 'patient_list' %}" class="{% if active_nav == 'patients' %}active{% endif %}"><i data-lucide="users"></i>Patients</a>
+<a href="{% url 'appointment_list' %}" class="{% if active_nav == 'appointments' %}active{% endif %}"><i data-lucide="calendar-days"></i>Appointments</a>
+<a href="{% url 'call_center' %}" class="{% if active_nav == 'calls' %}active{% endif %}"><i data-lucide="phone-call"></i>Call Center</a>
+<a href="{% url 'invoice_list' %}" class="{% if active_nav == 'billing' %}active{% endif %}"><i data-lucide="receipt"></i>Billing</a>
+<a href="{% url 'doctor_list' %}" class="{% if active_nav == 'doctors' %}active{% endif %}"><i data-lucide="stethoscope"></i>Doctors</a>
+</nav>

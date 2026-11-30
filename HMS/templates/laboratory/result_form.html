@@ -1,0 +1,13 @@
+{% extends 'base.html' %}
+{% block title %}Enter Laboratory Result — MediCare{% endblock %}
+{% block content %}
+<div class="panel" style="max-width:900px;">
+  <div class="panel-head"><h2><i data-lucide="clipboard-check" class="head-icon"></i> Enter laboratory result</h2><a class="btn-ghost" href="{% url 'lab_view' %}">Back to queue</a></div>
+  <div style="padding:14px;background:#f4f7fb;border-radius:10px;margin-bottom:18px;"><strong>{{ test.test_name }}</strong><br>{{ test.patient.full_name }} · {{ test.patient.code }}<br><small>Requested by Dr. {{ test.doctor.user.get_full_name|default:test.doctor.user.username }}</small></div>
+  <form method="post">{% csrf_token %}
+    {% for field in form %}<div style="margin:16px 0;"><label for="{{ field.id_for_label }}" style="display:block;font-weight:600;margin-bottom:6px;">{{ field.label }}</label>{{ field }}{% if field.errors %}<div class="field-error">{{ field.errors }}</div>{% endif %}</div>{% endfor %}
+    <p style="color:#718096;font-size:13px;">Saving this form marks the test as ready and makes the result visible to the requesting doctor.</p>
+    <button class="btn-primary" type="submit">Save and release result</button>
+  </form>
+</div>
+{% endblock %}

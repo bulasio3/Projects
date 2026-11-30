@@ -1,0 +1,27 @@
+{% extends 'base.html' %}
+{% block title %}New Clinical Note — MediCare{% endblock %}
+{% block content %}
+<div class="panel" style="max-width:900px;margin:0 auto;">
+  <div class="panel-head">
+    <div><span class="panel-kicker">PATIENT CHART</span><h2>New clinical note</h2><p>{{ patient.full_name }} · {{ patient.code }}</p></div>
+    <a class="btn-ghost" href="{% url 'patient_detail' patient.pk %}"><i data-lucide="arrow-left"></i> Back to chart</a>
+  </div>
+  {% if appointment %}<div class="alert alert-info">Linked appointment: {{ appointment.date|date:system_date_format }} at {{ appointment.time|time:system_time_format }}.</div>{% endif %}
+  <form method="post" class="form-grid">
+    {% csrf_token %}
+    {% for field in form %}
+    <div class="form-group" style="grid-column:1/-1;">
+      <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+      {{ field }}
+      {% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}
+      {% for error in field.errors %}<small class="text-danger">{{ error }}</small>{% endfor %}
+    </div>
+    {% endfor %}
+    {% for error in form.non_field_errors %}<p class="text-danger">{{ error }}</p>{% endfor %}
+    <div style="grid-column:1/-1;display:flex;justify-content:flex-end;gap:10px;">
+      <a class="btn-ghost" href="{% url 'patient_detail' patient.pk %}">Cancel</a>
+      <button class="btn-primary" type="submit"><i data-lucide="save"></i> Save clinical note</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

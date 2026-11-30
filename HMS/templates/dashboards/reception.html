@@ -1,67 +1,27 @@
 {% extends 'base.html' %}
 {% block title %}Receptionist Dashboard — MediCare{% endblock %}
-
 {% block content %}
-
-<div class="stats">
-  {% include 'partials/stat_card.html' with label="Today's Appointments" value=today_appointments|length sub="Scheduled" tone="" icon="user-check" %}
-  {% include 'partials/stat_card.html' with label="Calls in Queue" value=call_queue|length sub="Live" tone="warn" icon="phone-incoming" %}
-  {% include 'partials/stat_card.html' with label="Callback Requests" value=callbacks|length sub="Pending" tone="danger" icon="phone-missed" %}
-  {% include 'partials/stat_card.html' with label="Doctors on Duty" value=doctors|length sub="Available now" tone="success" icon="stethoscope" %}
-</div>
-
-<!-- Kanban board -->
-<div class="panel" style="margin-bottom:20px;">
-  <div class="panel-head">
-    <h2><i data-lucide="layout-grid" class="head-icon"></i> Patient Flow — Live Board</h2>
-  </div>
-  <div class="kanban">
-    {% for col in kanban_columns %}
-    <div class="kanban-col">
-      <h4>{{ col.title }} <span class="count">{{ col.items|length }}</span></h4>
-      {% for item in col.items %}
-        <div class="kanban-card">
-          <strong>{{ item.patient.full_name }}</strong>
-          <span>Dr. {{ item.doctor.user.last_name }} · {{ item.time|time:"H:i" }}</span>
-        </div>
-      {% endfor %}
-    </div>
-    {% endfor %}
-  </div>
-</div>
-
-<div class="grid-2">
-  <div class="panel">
-    <div class="panel-head"><h2><i data-lucide="phone-call" class="head-icon"></i> Live Call Queue</h2></div>
-    {% for call in call_queue %}
-    <div class="queue-row">
-      <div class="pos">{{ forloop.counter }}</div>
-      <div class="who">
-        <strong>{{ call.patient_name }}</strong>
-        <span>{{ call.reason }} · Waiting {{ call.wait_time }}</span>
-      </div>
-      <button class="btn-sm btn-success"><i data-lucide="phone"></i> Answer</button>
-    </div>
-    {% endfor %}
-  </div>
-
-  <div class="panel">
-    <div class="panel-head"><h2><i data-lucide="stethoscope" class="head-icon"></i> Doctor Availability</h2></div>
-    <div class="avail-grid">
-      {% for d in doctors %}
-      <div class="avail-item {% if d.is_available %}free{% else %}busy{% endif %}">
-        <strong>Dr. {{ d.user.last_name }}</strong>
-        <span>
-          {% if d.is_available %}
-            <i data-lucide="check-circle"></i> Available
-          {% else %}
-            <i data-lucide="x-circle"></i> Busy
-          {% endif %}
-        </span>
-      </div>
-      {% endfor %}
-    </div>
-  </div>
-</div>
-
+<style>
+.reception-hero{display:flex;justify-content:space-between;align-items:center;gap:18px;padding:24px;margin-bottom:20px;border:1px solid #e3edf1;border-radius:16px;background:linear-gradient(110deg,#fff,#f1fbfa)}
+.reception-hero h2{font-size:23px;color:#1e3a5f;margin:4px 0 6px}.reception-hero p{color:#718096;font-size:13px}.reception-eyebrow{font-size:10px;font-weight:800;letter-spacing:1.3px;color:#159b9b}
+.reception-actions,.module-actions{display:flex;gap:10px;flex-wrap:wrap}.reception-actions a,.module-actions a{display:inline-flex;align-items:center;gap:7px;padding:10px 14px;border-radius:9px;text-decoration:none;font-size:13px;font-weight:700}
+.reception-primary{background:#159b9b;color:white}.reception-secondary{background:#fff;border:1px solid #dce5eb;color:#1e3a5f}
+.reception-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:15px;margin-bottom:20px}.reception-stat{background:#fff;border:1px solid #e8edf3;border-radius:13px;padding:18px}.reception-stat label{display:block;color:#718096;font-size:12px;margin-bottom:10px}.reception-stat strong{font-size:27px;color:#1e3a5f}.reception-stat small{display:block;color:#7b8794;margin-top:5px}
+.reception-panel{background:#fff;border:1px solid #e8edf3;border-radius:14px;padding:20px;margin-bottom:18px}.reception-panel-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:16px}.reception-panel-head h2{font-size:16px;color:#1e3a5f}.reception-panel-head p{color:#8492a3;font-size:12px;margin-top:5px}
+.ops-progress-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-bottom:17px}.ops-progress-card{padding:15px;background:#f8fafc;border:1px solid #e9eef3;border-radius:11px}.ops-progress-heading{display:flex;justify-content:space-between;color:#536579;font-size:12px;font-weight:700}.ops-progress-heading strong{color:#1e3a5f;font-size:17px}.ops-track{height:8px;margin:11px 0 8px;overflow:hidden;border-radius:20px;background:#e6edf2}.ops-track span{display:block;height:100%;border-radius:20px;background:#159b9b}.ops-track.completed span{background:#21834a}.ops-progress-card small{color:#8190a2;font-size:10px}.ops-status-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:9px}.ops-status-grid>div{padding:11px;border:1px solid #edf1f5;border-radius:9px}.ops-status-grid small{display:block;color:#7b8794;font-size:10px}.ops-status-grid strong{display:block;color:#1e3a5f;font-size:18px;margin-top:5px}
+.module-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px}.module-card{display:flex;flex-direction:column;padding:18px;border:1px solid #e8edf3;border-radius:13px;background:#fff;min-height:165px}.module-icon{width:42px;height:42px;display:grid;place-items:center;background:#e9f7f6;color:#159b9b;border-radius:11px;margin-bottom:12px}.module-card h3{font-size:14px;color:#1e3a5f;margin-bottom:6px}.module-card p{font-size:12px;color:#718096;line-height:1.5;flex:1}.module-card a{margin-top:13px;color:#159b9b;text-decoration:none;font-size:12px;font-weight:700}
+@media(max-width:1000px){.reception-stats{grid-template-columns:repeat(2,1fr)}.module-grid{grid-template-columns:repeat(2,1fr)}.ops-status-grid{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:650px){.reception-hero{flex-direction:column;align-items:flex-start}.ops-progress-grid,.module-grid{grid-template-columns:1fr}.ops-status-grid{grid-template-columns:repeat(2,1fr)}}
+</style>
+<section class="reception-hero"><div><span class="reception-eyebrow">FRONT DESK WORKSPACE</span><h2>Good day, {{ request.user.first_name|default:request.user.username }}</h2><p>Your front desk overview. Open a dedicated workspace below to handle each task.</p></div><div class="reception-actions"><a class="reception-primary" href="{% url 'patient_create' %}">＋ Register patient</a><a class="reception-secondary" href="{% url 'appointment_create' %}">＋ Book appointment</a></div></section>
+<div class="reception-stats"><div class="reception-stat"><label>Appointments today</label><strong>{{ today_appointment_count }}</strong><small>Scheduled today</small></div><div class="reception-stat"><label>Checked in</label><strong>{{ checked_in_count }}</strong><small>Patients arrived</small></div><div class="reception-stat"><label>With doctor</label><strong>{{ with_doctor_count }}</strong><small>Consultations ongoing</small></div><div class="reception-stat"><label>Pending callbacks</label><strong>{{ pending_callback_count }}</strong><small>Follow-ups outstanding</small></div></div>
+<section class="reception-panel"><div class="reception-panel-head"><div><h2>Daily Operations Overview</h2><p>Progress snapshot for today · {{ today|date:system_date_format }}</p></div></div><div class="ops-progress-grid"><div class="ops-progress-card"><div class="ops-progress-heading"><span>Patient arrivals and progress</span><strong>{{ daily_arrived_percent }}%</strong></div><div class="ops-track"><span style="width:{{ daily_arrived_percent }}%"></span></div><small>{{ daily_arrived_count }} of {{ today_appointment_count }} appointments have reached check-in or beyond</small></div><div class="ops-progress-card"><div class="ops-progress-heading"><span>Consultations completed</span><strong>{{ daily_completed_percent }}%</strong></div><div class="ops-track completed"><span style="width:{{ daily_completed_percent }}%"></span></div><small>{{ completed_today_count }} completed out of {{ today_appointment_count }} scheduled</small></div></div><div class="ops-status-grid"><div><small>Awaiting arrival</small><strong>{{ pending_today_count }}</strong></div><div><small>Active consultations</small><strong>{{ with_doctor_count }}</strong></div><div><small>Completed</small><strong>{{ completed_today_count }}</strong></div><div><small>No-show</small><strong>{{ no_show_today_count }}</strong></div><div><small>Cancelled</small><strong>{{ cancelled_today_count }}</strong></div><div><small>Callbacks pending</small><strong>{{ pending_callback_count }}</strong></div></div></section>
+<section class="reception-panel"><div class="reception-panel-head"><div><h2>Reception Workspaces</h2><p>Each operation now opens on its own page instead of crowding this dashboard.</p></div></div><div class="module-grid">
+<div class="module-card"><div class="module-icon"><i data-lucide="users"></i></div><h3>Patient Registry</h3><p>Register patients, search records, and review patient profiles and visit history.</p><a href="{% url 'patient_list' %}">Open patient registry →</a></div>
+<div class="module-card"><div class="module-icon"><i data-lucide="calendar-days"></i></div><h3>Appointments & Patient Queue</h3><p>Book, filter, check in, update appointment statuses and manage the daily patient flow.</p><a href="{% url 'appointment_list' %}">Manage appointments →</a></div>
+<div class="module-card"><div class="module-icon"><i data-lucide="phone-call"></i></div><h3>Call Center & Callbacks</h3><p>Log calls, create follow-up requests and manage callback tasks.</p><a href="{% url 'call_center' %}">Open call center →</a></div>
+<div class="module-card"><div class="module-icon"><i data-lucide="receipt"></i></div><h3>Billing & Payments</h3><p>View invoices, outstanding balances and record payment activity.</p><a href="{% url 'invoice_list' %}">Open billing →</a></div>
+<div class="module-card"><div class="module-icon"><i data-lucide="stethoscope"></i></div><h3>Doctor Directory</h3><p>Browse doctors, their specialties and departments.</p><a href="{% url 'doctor_list' %}">View doctor directory →</a></div>
+<div class="module-card"><div class="module-icon"><i data-lucide="user-plus"></i></div><h3>Quick Registration</h3><p>Go straight to patient registration or appointment booking.</p><div class="module-actions"><a href="{% url 'patient_create' %}">Register patient →</a><a href="{% url 'appointment_create' %}">Book appointment →</a></div></div>
+</div></section>
 {% endblock %}
