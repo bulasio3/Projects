@@ -84,6 +84,9 @@ def dashboard(request):
         with_doctor_today = today_qs.filter(status='in_progress')
         completed_today = today_qs.filter(status='completed')
         callbacks = CallbackRequest.objects.filter(status='pending').select_related('patient').order_by('-requested_at')
+        preferences, _ = SystemPreferences.objects.get_or_create(pk=1)
+        unpaid_invoices = Invoice.objects.filter(status='unpaid').select_related('patient').order_by('-created_at')
+        recent_patient_invoices = Invoice.objects.select_related('patient').order_by('-created_at')[:6]
         kanban_columns = []
         for s, title in [('checked_in', 'Checked In'), ('in_progress', 'With Doctor'), ('completed', 'Completed')]:
             kanban_columns.append({'title': title, 'items': today_qs.filter(status=s)[:6]})
@@ -98,6 +101,10 @@ def dashboard(request):
             'queue_in_progress': with_doctor_today,
             'callbacks': callbacks[:6],
             'pending_callback_count': callbacks.count(),
+            'unpaid_invoice_count': unpaid_invoices.count(),
+            'unpaid_invoice_total': sum((invoice.total for invoice in unpaid_invoices), 0),
+            'recent_patient_invoices': recent_patient_invoices,
+            'billing_currency': preferences.currency,
             'doctors': Doctor.objects.select_related('user', 'department').all()[:8],
             'available_doctor_count': Doctor.objects.filter(is_available=True).count(),
             'kanban_columns': kanban_columns,
