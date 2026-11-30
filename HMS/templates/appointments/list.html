@@ -1,37 +1,31 @@
 {% extends 'base.html' %}
 {% block title %}Appointments — MediCare{% endblock %}
-
 {% block content %}
+<style>
+.appt-toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:end;background:#fff;padding:16px;border:1px solid #e7edf2;border-radius:13px;margin-bottom:16px}
+.appt-toolbar label{display:block;font-size:12px;color:#65758b;font-weight:700;margin-bottom:5px}.appt-toolbar input,.appt-toolbar select{padding:10px;border:1px solid #dce5eb;border-radius:8px;min-width:150px;color:#26394d}.appt-table-wrap{overflow-x:auto}.appt-table{width:100%;border-collapse:collapse;min-width:900px}.appt-table th{text-align:left;font-size:11px;letter-spacing:.5px;color:#78879a;background:#f7f9fb;padding:12px;border-bottom:1px solid #e5ebf0}.appt-table td{padding:12px;border-bottom:1px solid #eef2f5;font-size:13px;color:#42566c}.appt-actions{display:flex;gap:6px;flex-wrap:wrap}.appt-action{border:0;border-radius:7px;padding:7px 10px;font-weight:700;font-size:11px;cursor:pointer}.appt-action.primary{background:#e5f5f4;color:#087f78}.appt-action.neutral{background:#eef2f6;color:#526477}.appt-action.danger{background:#fff0ee;color:#b44b42}.appt-status{padding:5px 9px;border-radius:20px;font-size:11px;font-weight:700;background:#eef2f6;color:#526477}.appt-status.checked_in{background:#fff4df;color:#996800}.appt-status.in_progress{background:#e5f5f4;color:#087f78}.appt-status.completed{background:#eaf7ef;color:#21834a}.appt-status.cancelled,.appt-status.no_show{background:#fff0ee;color:#b44b42}
+</style>
 <div class="panel">
-  <div class="panel-head">
-    <h2><i data-lucide="calendar" class="head-icon"></i> All Appointments</h2>
-    <a href="{% url 'appointment_create' %}" class="btn-sm btn-success">
-      <i data-lucide="plus"></i> Book Appointment
-    </a>
-  </div>
-  <table>
-    <thead><tr><th>Patient</th><th>Doctor</th><th>Date</th><th>Time</th><th>Reason</th><th>Status</th><th>Actions</th></tr></thead>
-    <tbody>
-      {% for a in appointments %}
-      <tr>
-        <td>{{ a.patient.full_name }}</td>
-        <td>Dr. {{ a.doctor.user.get_full_name }}</td>
-        <td>{{ a.date|date:system_date_format }}</td>
-        <td>{{ a.time|time:system_time_format }}</td>
-        <td>{{ a.reason|default:"—" }}</td>
-        <td>{% include 'partials/pill.html' with text=a.get_status_display tone="blue" %}</td>
-        <td>
-          {% if a.status == 'pending' %}
-            <a href="{% url 'appointment_status' a.pk 'confirmed' %}" class="btn-sm btn-success">Confirm</a>
-          {% elif a.status == 'confirmed' %}
-            <a href="{% url 'appointment_status' a.pk 'checked_in' %}" class="btn-sm btn-primary">Check In</a>
-          {% endif %}
-        </td>
-      </tr>
-      {% empty %}
-      <tr><td colspan="7" style="text-align:center;color:#6b7a8f;padding:32px;">No appointments.</td></tr>
-      {% endfor %}
-    </tbody>
-  </table>
+  <div class="panel-head"><h2><i data-lucide="calendar" class="head-icon"></i> Appointment Management</h2><a href="{% url 'appointment_create' %}" class="btn-sm btn-success"><i data-lucide="plus"></i> Book Appointment</a></div>
+  <form method="get" class="appt-toolbar">
+    <div><label for="appt-q">Search patient / doctor</label><input id="appt-q" name="q" value="{{ q }}" placeholder="Name, MRN or phone"></div>
+    <div><label for="appt-status">Status</label><select id="appt-status" name="status"><option value="">All statuses</option>{% for value,label in status_choices %}<option value="{{ value }}" {% if selected_status == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+    <div><label for="appt-date">Appointment date</label><input type="date" id="appt-date" name="date" value="{{ selected_date }}"></div>
+    <button class="btn-sm btn-primary" type="submit">Filter</button><a class="btn-sm" href="{% url 'appointment_list' %}">Clear</a>
+  </form>
+  <div class="appt-table-wrap"><table class="appt-table"><thead><tr><th>Patient</th><th>Doctor</th><th>Date</th><th>Time</th><th>Reason</th><th>Status</th><th>Actions</th></tr></thead><tbody>
+  {% for a in appointments %}<tr>
+    <td><strong>{{ a.patient.full_name }}</strong><div style="color:#8794a3;font-size:11px">{{ a.patient.code }}</div></td>
+    <td>Dr. {{ a.doctor.user.get_full_name|default:a.doctor.user.username }}</td><td>{{ a.date|date:system_date_format }}</td><td>{{ a.time|time:system_time_format }}</td><td>{{ a.reason|default:"—" }}</td>
+    <td><span class="appt-status {{ a.status }}">{{ a.get_status_display }}</span></td><td><div class="appt-actions">
+      {% if a.status == 'pending' %}<form method="post" action="{% url 'appointment_status' a.pk 'confirmed' %}">{% csrf_token %}<button class="appt-action primary" type="submit">Confirm</button></form>{% endif %}
+      {% if a.status == 'confirmed' %}<form method="post" action="{% url 'appointment_status' a.pk 'checked_in' %}">{% csrf_token %}<button class="appt-action primary" type="submit">Check in</button></form>{% endif %}
+      {% if a.status == 'checked_in' %}<form method="post" action="{% url 'appointment_status' a.pk 'in_progress' %}">{% csrf_token %}<button class="appt-action primary" type="submit">Start visit</button></form>{% endif %}
+      {% if a.status == 'in_progress' %}<form method="post" action="{% url 'appointment_status' a.pk 'completed' %}">{% csrf_token %}<button class="appt-action primary" type="submit">Complete</button></form>{% endif %}
+      {% if a.status == 'confirmed' or a.status == 'checked_in' %}<form method="post" action="{% url 'appointment_status' a.pk 'no_show' %}">{% csrf_token %}<button class="appt-action neutral" type="submit">No-show</button></form>{% endif %}
+      {% if a.status == 'pending' or a.status == 'confirmed' or a.status == 'checked_in' %}<form method="post" action="{% url 'appointment_status' a.pk 'cancelled' %}">{% csrf_token %}<button class="appt-action danger" type="submit">Cancel</button></form>{% endif %}
+    </div></td></tr>
+  {% empty %}<tr><td colspan="7" style="text-align:center;color:#6b7a8f;padding:32px;">No appointments match these filters.</td></tr>{% endfor %}
+  </tbody></table></div>
 </div>
 {% endblock %}
