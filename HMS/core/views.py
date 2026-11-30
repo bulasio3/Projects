@@ -84,7 +84,13 @@ def dashboard(request):
         with_doctor_today = today_qs.filter(status='in_progress')
         completed_today = today_qs.filter(status='completed')
         callbacks = CallbackRequest.objects.filter(status='pending').select_related('patient').order_by('-requested_at')
-        preferences, _ = SystemPreferences.objects.get_or_create(pk=1)
+        patient_lookup_query = request.GET.get('patient_q', '').strip()
+        patient_lookup_results = Patient.objects.all().order_by('-created_at')
+        if patient_lookup_query:
+            patient_lookup_results = patient_lookup_results.filter(Q(full_name__icontains=patient_lookup_query) | Q(code__icontains=patient_lookup_query) | Q(phone__icontains=patient_lookup_query))
+        else:
+            patient_lookup_results = patient_lookup_results[:6]
+                preferences, _ = SystemPreferences.objects.get_or_create(pk=1)
         unpaid_invoices = Invoice.objects.filter(status='unpaid').select_related('patient').order_by('-created_at')
         recent_patient_invoices = Invoice.objects.select_related('patient').order_by('-created_at')[:6]
         kanban_columns = []
@@ -105,6 +111,8 @@ def dashboard(request):
             'unpaid_invoice_total': sum((invoice.total for invoice in unpaid_invoices), 0),
             'recent_patient_invoices': recent_patient_invoices,
             'billing_currency': preferences.currency,
+            'patient_lookup_query': patient_lookup_query,
+            'patient_lookup_results': patient_lookup_results[:8],
             'doctors': Doctor.objects.select_related('user', 'department').all()[:8],
             'available_doctor_count': Doctor.objects.filter(is_available=True).count(),
             'kanban_columns': kanban_columns,
