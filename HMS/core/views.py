@@ -4,7 +4,7 @@ from django.contrib import messages
 from django.db.models import Q
 from django.utils import timezone
 from .models import *
-from .forms import PatientForm, AppointmentForm, StaffUserForm, HospitalSettingsForm, AppointmentConfigurationForm, NotificationSettingsForm, SystemPreferencesForm, InvoiceForm, CallLogForm, CallbackRequestForm, MedicalRecordForm
+from .forms import PatientForm, AppointmentForm, StaffUserForm, HospitalSettingsForm, AppointmentConfigurationForm, NotificationSettingsForm, SystemPreferencesForm, InvoiceForm, CallLogForm, CallbackRequestForm, MedicalRecordForm, VitalSignsForm
 from django.core.exceptions import PermissionDenied
 from functools import wraps
 
@@ -253,7 +253,14 @@ def dashboard(request):
     elif role == 'lab':
         ctx.update({'lab_tests': LabTest.objects.select_related('patient', 'doctor__user').order_by('-created_at')[:50], 'pending_tests': LabTest.objects.exclude(status='ready').count()})
     elif role == 'nurse':
-        ctx.update({'today_appointments': Appointment.objects.filter(date=today, status__in=['checked_in', 'in_progress']).select_related('patient', 'doctor__user')[:20]})
+        active_nurse_appointments = Appointment.objects.filter(
+            date=today, status__in=['checked_in', 'in_progress']
+        ).select_related('patient', 'doctor__user').order_by('time')
+        ctx.update({
+            'today_appointments': active_nurse_appointments,
+            'nurse_patient_count': active_nurse_appointments.values('patient_id').distinct().count(),
+            'recent_vitals': VitalSigns.objects.select_related('patient', 'recorded_by').order_by('-recorded_at')[:8],
+        })
 
     return render(request, template, ctx)
 
@@ -317,12 +324,33 @@ def medical_record_create(request, patient_pk):
 
 
 @login_required
+@role_required(['nurse'])
+def vital_signs_create(request, patient_pk):
+    patient = get_object_or_404(Patient, pk=patient_pk)
+    if request.method == 'POST':
+        form = VitalSignsForm(request.POST)
+        if form.is_valid():
+            observation = form.save(commit=False)
+            observation.patient = patient
+            observation.recorded_by = request.user
+            observation.save()
+            messages.success(request, 'Patient observations saved successfully.')
+            return redirect('patient_detail', pk=patient.pk)
+    else:
+        form = VitalSignsForm()
+    return render(request, 'patients/vital_signs_form.html', {
+        'form': form, 'patient': patient, 'page_title': 'Record Vital Signs',
+        'active_nav': 'wards',
+    })
+
+
+@login_required
 @role_required(['admin', 'reception', 'doctor', 'nurse'])
 def patient_detail(request, pk):
     patient = get_object_or_404(Patient, pk=pk)
     return render(request, 'patients/detail.html', {
         'patient': patient, 'appointments': patient.appointments.order_by('-date')[:10],
-        'records': patient.records.order_by('-created_at')[:10], 'invoices': patient.invoices.order_by('-created_at')[:10],
+        'records': patient.records.order_by('-created_at')[:10], 'vital_signs': patient.vital_signs.select_related('recorded_by').order_by('-recorded_at')[:12], 'invoices': patient.invoices.order_by('-created_at')[:10],
         'page_title': patient.full_name, 'active_nav': 'patients'
     })
 
