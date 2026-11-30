@@ -156,14 +156,24 @@ class Medicine(models.Model):
 
 
 class LabTest(models.Model):
-    STATUS = [('pending','Pending'), ('sample','Sample Collected'), ('processing','Processing'), ('ready','Ready'), ('cancelled','Cancelled')]
+    STATUS = [('pending','Awaiting sample'), ('sample','Sample collected'), ('processing','Processing'), ('ready','Result ready'), ('cancelled','Cancelled')]
+    PRIORITY = [('routine','Routine'), ('urgent','Urgent'), ('stat','STAT — Immediate')]
     patient = models.ForeignKey(Patient, on_delete=models.CASCADE, related_name='lab_tests')
     doctor = models.ForeignKey(Doctor, on_delete=models.CASCADE)
     test_name = models.CharField(max_length=200)
+    priority = models.CharField(max_length=12, choices=PRIORITY, default='routine')
+    specimen = models.CharField(max_length=120, blank=True)
     result = models.TextField(blank=True)
+    result_notes = models.TextField(blank=True)
     status = models.CharField(max_length=20, choices=STATUS, default='pending')
+    collected_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name='lab_samples_collected')
+    collected_at = models.DateTimeField(null=True, blank=True)
+    result_entered_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name='lab_results_entered')
     created_at = models.DateTimeField(auto_now_add=True)
     completed_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ['-created_at']
 
 
 class CallLog(models.Model):
