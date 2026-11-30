@@ -290,3 +290,24 @@ class SystemPreferences(models.Model):
 
     def __str__(self):
         return 'Hospital system preferences'
+
+
+
+class VitalSigns(models.Model):
+    """A time-stamped set of patient observations recorded by nursing staff."""
+    patient = models.ForeignKey(Patient, on_delete=models.CASCADE, related_name='vital_signs')
+    recorded_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, related_name='vital_signs_recorded')
+    systolic_bp = models.PositiveSmallIntegerField(null=True, blank=True, help_text='mmHg')
+    diastolic_bp = models.PositiveSmallIntegerField(null=True, blank=True, help_text='mmHg')
+    pulse = models.PositiveSmallIntegerField(null=True, blank=True, help_text='Beats per minute')
+    temperature = models.DecimalField(max_digits=4, decimal_places=1, null=True, blank=True, help_text='°C')
+    respiratory_rate = models.PositiveSmallIntegerField(null=True, blank=True, help_text='Breaths per minute')
+    oxygen_saturation = models.PositiveSmallIntegerField(null=True, blank=True, help_text='SpO₂ percentage')
+    weight_kg = models.DecimalField(max_digits=6, decimal_places=2, null=True, blank=True)
+    height_cm = models.DecimalField(max_digits=6, decimal_places=2, null=True, blank=True)
+    pain_score = models.PositiveSmallIntegerField(null=True, blank=True, help_text='0 = no pain, 10 = worst pain')
+    notes = models.TextField(blank=True)
+    recorded_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-recorded_at']
