@@ -62,6 +62,22 @@ def dashboard(request):
             'recent_appointments': Appointment.objects.select_related('patient', 'doctor__user').order_by('-created_at')[:6],
         })
     elif role == 'reception':
+        if request.method == 'POST':
+            queue_action = request.POST.get('queue_action')
+            appointment_id = request.POST.get('appointment_id')
+            queue_appointment = get_object_or_404(Appointment, pk=appointment_id, date=today)
+            if queue_action == 'start' and queue_appointment.status == 'checked_in':
+                queue_appointment.status = 'in_progress'
+                queue_appointment.save(update_fields=['status'])
+                messages.success(request, f'{queue_appointment.patient.full_name} moved to consultation.')
+            elif queue_action == 'complete' and queue_appointment.status == 'in_progress':
+                queue_appointment.status = 'completed'
+                queue_appointment.save(update_fields=['status'])
+                messages.success(request, f'Consultation for {queue_appointment.patient.full_name} marked complete.')
+            else:
+                messages.error(request, 'This queue action is not valid for the current appointment.')
+            return redirect('dashboard')
+
         today_qs = Appointment.objects.filter(date=today).select_related('patient', 'doctor__user').order_by('time')
         active_today = today_qs.exclude(status__in=['completed', 'cancelled', 'no_show'])
         checked_in_today = today_qs.filter(status='checked_in')
@@ -78,6 +94,8 @@ def dashboard(request):
             'with_doctor_count': with_doctor_today.count(),
             'completed_today_count': completed_today.count(),
             'active_today': active_today[:8],
+            'queue_waiting': checked_in_today,
+            'queue_in_progress': with_doctor_today,
             'callbacks': callbacks[:6],
             'pending_callback_count': callbacks.count(),
             'doctors': Doctor.objects.select_related('user', 'department').all()[:8],
