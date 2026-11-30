@@ -350,7 +350,9 @@ def patient_detail(request, pk):
     patient = get_object_or_404(Patient, pk=pk)
     return render(request, 'patients/detail.html', {
         'patient': patient, 'appointments': patient.appointments.order_by('-date')[:10],
-        'records': patient.records.order_by('-created_at')[:10], 'vital_signs': patient.vital_signs.select_related('recorded_by').order_by('-recorded_at')[:12], 'invoices': patient.invoices.order_by('-created_at')[:10],
+        'records': patient.records.order_by('-created_at')[:10], 'vital_signs': patient.vital_signs.select_related('recorded_by').order_by('-recorded_at')[:12],
+        'lab_tests': patient.lab_tests.select_related('doctor__user', 'collected_by', 'result_entered_by').order_by('-created_at')[:20],
+        'invoices': patient.invoices.order_by('-created_at')[:10],
         'page_title': patient.full_name, 'active_nav': 'patients'
     })
 
@@ -556,7 +558,11 @@ def lab_view(request):
 @role_required(['doctor'])
 def lab_request_create(request):
     doctor = get_object_or_404(Doctor, user=request.user)
-    form = LabRequestForm(request.POST or None)
+    initial = {}
+    patient_id = request.GET.get('patient')
+    if patient_id:
+        initial['patient'] = patient_id
+    form = LabRequestForm(request.POST or None, initial=initial)
     if request.method == 'POST' and form.is_valid():
         test = form.save(commit=False)
         test.doctor = doctor
