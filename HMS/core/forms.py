@@ -281,3 +281,15 @@ class CallbackRequestForm(forms.ModelForm):
             'phone': forms.TextInput(attrs={'class': 'form-control', 'required': 'required'}),
             'reason': forms.TextInput(attrs={'class': 'form-control', 'required': 'required', 'placeholder': 'Reason for follow-up'}),
         }
+
+
+class MedicalRecordForm(forms.ModelForm):
+    class Meta:
+        from .models import MedicalRecord
+        model = MedicalRecord
+        fields = ['diagnosis', 'prescription', 'notes']
+        widgets = {
+            'diagnosis': forms.Textarea(attrs={'class': 'form-control', 'rows': 4, 'placeholder': 'Clinical assessment and diagnosis'}),
+            'prescription': forms.Textarea(attrs={'class': 'form-control', 'rows': 4, 'placeholder': 'Medication, dosage and instructions'}),
+            'notes': forms.Textarea(attrs={'class': 'form-control', 'rows': 4, 'placeholder': 'Examination findings, care plan and follow-up'}),
+        }
