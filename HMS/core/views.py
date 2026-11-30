@@ -563,6 +563,7 @@ def lab_request_create(request):
     if patient_id:
         initial['patient'] = patient_id
     form = LabRequestForm(request.POST or None, initial=initial)
+    form.fields['patient'].queryset = Patient.objects.filter(appointments__doctor=doctor).distinct().order_by('full_name')
     if request.method == 'POST' and form.is_valid():
         test = form.save(commit=False)
         test.doctor = doctor
