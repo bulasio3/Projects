@@ -1,5 +1,4 @@
 # Generated for the nursing observations workflow.
-from django.conf import settings
 from django.db import migrations, models
 import django.db.models.deletion
 
@@ -7,7 +6,6 @@ import django.db.models.deletion
 class Migration(migrations.Migration):
     dependencies = [
         ('core', '0005_systempreferences'),
-        migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]
 
     operations = [
@@ -27,7 +25,7 @@ class Migration(migrations.Migration):
                 ('notes', models.TextField(blank=True)),
                 ('recorded_at', models.DateTimeField(auto_now_add=True)),
                 ('patient', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='vital_signs', to='core.patient')),
-                ('recorded_by', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='vital_signs_recorded', to=settings.AUTH_USER_MODEL)),
+                ('recorded_by', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='vital_signs_recorded', to='core.user')),
             ],
             options={'ordering': ['-recorded_at']},
         ),
