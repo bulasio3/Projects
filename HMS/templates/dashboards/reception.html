@@ -13,6 +13,7 @@
 .reception-doctor{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid #edf1f5}.reception-doctor:last-child{border-bottom:0}.reception-doctor strong{display:block;font-size:12px;color:#26394d}.reception-doctor small{color:#7b8794;font-size:11px}.reception-dot{font-size:11px;color:#21834a;white-space:nowrap}.reception-dot.busy{color:#9a6700}
 .reception-callback{padding:11px 0;border-bottom:1px solid #edf1f5}.reception-callback strong{display:block;font-size:12px;color:#26394d}.reception-callback small{font-size:11px;color:#7b8794}
 @media(max-width:1100px){.reception-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.reception-layout{grid-template-columns:1fr}}@media(max-width:650px){.reception-hero{align-items:flex-start;flex-direction:column}.reception-flow{grid-template-columns:1fr}.reception-stats{gap:10px}.reception-stat{padding:14px}.reception-stat strong{font-size:23px}}
+.reception-queue{margin-bottom:18px}.reception-queue-sub{font-size:12px;color:#8492a3;margin-top:5px}.reception-queue-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.reception-queue-column{padding:14px;border-radius:12px;border:1px solid #e7edf2;background:#f8fafc}.reception-queue-column.waiting{background:#fffaf0}.reception-queue-column.consulting{background:#f0fbfa}.reception-queue-heading{display:flex;justify-content:space-between;align-items:center;color:#33475b;font-size:13px;margin-bottom:10px}.reception-queue-heading span{padding:3px 9px;border-radius:20px;background:#e5edf3;font-size:11px}.reception-queue-card{background:#fff;border:1px solid #e6edf2;border-radius:10px;padding:13px;margin-top:9px}.reception-queue-patient strong{display:block;font-size:13px;color:#26394d}.reception-queue-patient small,.reception-queue-detail{display:block;color:#7b8794;font-size:11px;margin-top:5px}.reception-queue-btn{margin-top:10px;border:0;border-radius:8px;background:#159b9b;color:#fff;padding:9px 12px;font-size:12px;font-weight:700;cursor:pointer}.reception-queue-btn.complete{background:#21834a}@media(max-width:650px){.reception-queue-grid{grid-template-columns:1fr}}
 </style>
 
 <section class="reception-hero">
@@ -26,6 +27,20 @@
   <div class="reception-stat"><label>With doctor</label><strong>{{ with_doctor_count }}</strong><small>Consultations in progress</small></div>
   <div class="reception-stat"><label>Pending callbacks</label><strong>{{ pending_callback_count }}</strong><small>Follow-ups to handle</small></div>
 </div>
+
+<section class="reception-panel reception-queue">
+  <div class="reception-panel-head"><div><h2>Smart Patient Queue</h2><p class="reception-queue-sub">Patients checked in and patients currently consulting</p></div><a href="{% url 'appointment_list' %}">Manage appointments →</a></div>
+  <div class="reception-queue-grid">
+    <div class="reception-queue-column waiting"><div class="reception-queue-heading"><strong>Waiting for doctor</strong><span>{{ queue_waiting|length }}</span></div>
+      {% for appt in queue_waiting %}<article class="reception-queue-card"><div class="reception-queue-patient"><strong>{{ appt.patient.full_name }}</strong><small>{{ appt.patient.code }} · {{ appt.time|time:system_time_format }}</small></div><div class="reception-queue-detail">Dr. {{ appt.doctor.user.get_full_name|default:appt.doctor.user.username }}{% if appt.reason %} · {{ appt.reason }}{% endif %}</div><form method="post" action="{% url 'dashboard' %}">{% csrf_token %}<input type="hidden" name="appointment_id" value="{{ appt.pk }}"><input type="hidden" name="queue_action" value="start"><button type="submit" class="reception-queue-btn">Start consultation</button></form></article>
+      {% empty %}<p class="reception-empty">No patients waiting in the queue.</p>{% endfor %}
+    </div>
+    <div class="reception-queue-column consulting"><div class="reception-queue-heading"><strong>With doctor</strong><span>{{ queue_in_progress|length }}</span></div>
+      {% for appt in queue_in_progress %}<article class="reception-queue-card"><div class="reception-queue-patient"><strong>{{ appt.patient.full_name }}</strong><small>{{ appt.patient.code }} · {{ appt.time|time:system_time_format }}</small></div><div class="reception-queue-detail">Dr. {{ appt.doctor.user.get_full_name|default:appt.doctor.user.username }}</div><form method="post" action="{% url 'dashboard' %}">{% csrf_token %}<input type="hidden" name="appointment_id" value="{{ appt.pk }}"><input type="hidden" name="queue_action" value="complete"><button type="submit" class="reception-queue-btn complete">Mark consultation complete</button></form></article>
+      {% empty %}<p class="reception-empty">No consultations in progress.</p>{% endfor %}
+    </div>
+  </div>
+</section>
 
 <div class="reception-layout">
   <section class="reception-panel">
