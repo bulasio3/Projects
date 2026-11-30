@@ -90,7 +90,7 @@ def dashboard(request):
             patient_lookup_results = patient_lookup_results.filter(Q(full_name__icontains=patient_lookup_query) | Q(code__icontains=patient_lookup_query) | Q(phone__icontains=patient_lookup_query))
         else:
             patient_lookup_results = patient_lookup_results[:6]
-                preferences, _ = SystemPreferences.objects.get_or_create(pk=1)
+        preferences, _ = SystemPreferences.objects.get_or_create(pk=1)
         unpaid_invoices = Invoice.objects.filter(status='unpaid').select_related('patient').order_by('-created_at')
         recent_patient_invoices = Invoice.objects.select_related('patient').order_by('-created_at')[:6]
         kanban_columns = []
