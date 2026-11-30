@@ -293,3 +293,29 @@ class MedicalRecordForm(forms.ModelForm):
             'prescription': forms.Textarea(attrs={'class': 'form-control', 'rows': 4, 'placeholder': 'Medication, dosage and instructions'}),
             'notes': forms.Textarea(attrs={'class': 'form-control', 'rows': 4, 'placeholder': 'Examination findings, care plan and follow-up'}),
         }
+
+ 
+class VitalSignsForm(forms.ModelForm):
+    class Meta:
+        from .models import VitalSigns
+        model = VitalSigns
+        fields = ['systolic_bp', 'diastolic_bp', 'pulse', 'temperature', 'respiratory_rate', 'oxygen_saturation', 'weight_kg', 'height_cm', 'pain_score', 'notes']
+        widgets = {
+            'systolic_bp': forms.NumberInput(attrs={'class': 'form-control', 'min': 1, 'max': 300, 'placeholder': 'e.g. 120'}),
+            'diastolic_bp': forms.NumberInput(attrs={'class': 'form-control', 'min': 1, 'max': 200, 'placeholder': 'e.g. 80'}),
+            'pulse': forms.NumberInput(attrs={'class': 'form-control', 'min': 1, 'max': 300, 'placeholder': 'Beats per minute'}),
+            'temperature': forms.NumberInput(attrs={'class': 'form-control', 'min': 25, 'max': 45, 'step': '0.1', 'placeholder': '°C'}),
+            'respiratory_rate': forms.NumberInput(attrs={'class': 'form-control', 'min': 1, 'max': 100}),
+            'oxygen_saturation': forms.NumberInput(attrs={'class': 'form-control', 'min': 1, 'max': 100, 'placeholder': '%'}),
+            'weight_kg': forms.NumberInput(attrs={'class': 'form-control', 'min': 0.1, 'max': 500, 'step': '0.01'}),
+            'height_cm': forms.NumberInput(attrs={'class': 'form-control', 'min': 1, 'max': 300, 'step': '0.01'}),
+            'pain_score': forms.NumberInput(attrs={'class': 'form-control', 'min': 0, 'max': 10}),
+            'notes': forms.Textarea(attrs={'class': 'form-control', 'rows': 3, 'placeholder': 'Additional observations or nursing notes'}),
+        }
+
+    def clean(self):
+        cleaned = super().clean()
+        systolic, diastolic = cleaned.get('systolic_bp'), cleaned.get('diastolic_bp')
+        if systolic and diastolic and systolic <= diastolic:
+            self.add_error('diastolic_bp', 'Diastolic pressure must be lower than systolic pressure.')
+        return cleaned
