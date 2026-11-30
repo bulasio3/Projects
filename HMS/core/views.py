@@ -4,7 +4,7 @@ from django.contrib import messages
 from django.db.models import Q
 from django.utils import timezone
 from .models import *
-from .forms import PatientForm, AppointmentForm, StaffUserForm, HospitalSettingsForm, AppointmentConfigurationForm, NotificationSettingsForm, SystemPreferencesForm, InvoiceForm, CallLogForm, CallbackRequestForm, MedicalRecordForm, VitalSignsForm
+from .forms import PatientForm, AppointmentForm, StaffUserForm, HospitalSettingsForm, AppointmentConfigurationForm, NotificationSettingsForm, SystemPreferencesForm, InvoiceForm, CallLogForm, CallbackRequestForm, MedicalRecordForm, VitalSignsForm, LabRequestForm, LabResultForm
 from django.core.exceptions import PermissionDenied
 from functools import wraps
 
@@ -530,11 +530,118 @@ def pharmacy_view(request):
 @login_required
 @role_required(['admin', 'lab'])
 def lab_view(request):
+    tests = LabTest.objects.select_related('patient', 'doctor__user', 'collected_by', 'result_entered_by')
+    q = request.GET.get('q', '').strip()
+    selected_status = request.GET.get('status', '').strip()
+    if q:
+        tests = tests.filter(Q(patient__full_name__icontains=q) | Q(patient__code__icontains=q) | Q(test_name__icontains=q))
+    valid_statuses = {value for value, label in LabTest.STATUS}
+    if selected_status in valid_statuses:
+        tests = tests.filter(status=selected_status)
+    else:
+        selected_status = ''
+    all_tests = LabTest.objects.all()
     return render(request, 'dashboards/lab.html', {
-        'lab_tests': LabTest.objects.select_related('patient', 'doctor__user').order_by('-created_at')[:50],
-        'pending_tests': LabTest.objects.exclude(status='ready').count(),
-        'page_title': 'Laboratory',
-        'active_nav': 'lab',
+        'lab_tests': tests.order_by('-created_at')[:100],
+        'pending_tests': all_tests.filter(status='pending').count(),
+        'processing_tests': all_tests.filter(status__in=['sample', 'processing']).count(),
+        'ready_tests': all_tests.filter(status='ready').count(),
+        'urgent_tests': all_tests.filter(priority__in=['urgent', 'stat']).exclude(status__in=['ready', 'cancelled']).count(),
+        'q': q, 'selected_status': selected_status, 'status_choices': LabTest.STATUS,
+        'page_title': 'Laboratory', 'active_nav': 'lab',
+    })
+
+
+@login_required
+@role_required(['doctor'])
+def lab_request_create(request):
+    doctor = get_object_or_404(Doctor, user=request.user)
+    form = LabRequestForm(request.POST or None)
+    if request.method == 'POST' and form.is_valid():
+        test = form.save(commit=False)
+        test.doctor = doctor
+        test.save()
+        messages.success(request, 'Laboratory request sent to the lab queue.')
+        return redirect('patient_detail', pk=test.patient_id)
+    return render(request, 'laboratory/request_form.html', {
+        'form': form, 'page_title': 'Request Laboratory Test', 'active_nav': 'lab',
+    })
+
+
+@login_required
+@role_required(['admin', 'lab'])
+def lab_test_update(request, pk):
+    test = get_object_or_404(LabTest.objects.select_related('patient'), pk=pk)
+    if request.method != 'POST':
+        raise PermissionDenied
+    action = request.POST.get('action')
+    now = timezone.now()
+    if action == 'collect':
+        if test.status != 'pending':
+            messages.error(request, 'Only tests awaiting a sample can be marked as collected.')
+        else:
+            test.status = 'sample'
+            test.collected_by = request.user
+            test.collected_at = now
+            test.save(update_fields=['status', 'collected_by', 'collected_at'])
+            messages.success(request, 'Sample collection recorded.')
+    elif action == 'process':
+        if test.status != 'sample':
+            messages.error(request, 'Collect the sample before starting processing.')
+        else:
+            test.status = 'processing'
+            test.save(update_fields=['status'])
+            messages.success(request, 'Test moved to processing.')
+    elif action == 'save_result':
+        if test.status not in ['sample', 'processing']:
+            messages.error(request, 'Results can only be entered after sample collection.')
+        else:
+            form = LabResultForm(request.POST, instance=test)
+            if form.is_valid() and form.cleaned_data.get('result', '').strip():
+                updated = form.save(commit=False)
+                updated.status = 'ready'
+                updated.completed_at = now
+                updated.result_entered_by = request.user
+                updated.save()
+                messages.success(request, 'Result saved and released to the requesting doctor.')
+            else:
+                messages.error(request, 'Enter a result before releasing this test.')
+                return render(request, 'laboratory/result_form.html', {
+                    'form': form, 'test': test, 'page_title': 'Enter Laboratory Result', 'active_nav': 'lab',
+                })
+    elif action == 'cancel':
+        if test.status in ['ready', 'cancelled']:
+            messages.error(request, 'This test can no longer be cancelled.')
+        else:
+            test.status = 'cancelled'
+            test.save(update_fields=['status'])
+            messages.success(request, 'Laboratory request cancelled.')
+    else:
+        messages.error(request, 'Unknown laboratory action.')
+    return redirect('lab_view')
+
+
+@login_required
+@role_required(['admin', 'lab'])
+def lab_result_edit(request, pk):
+    test = get_object_or_404(LabTest, pk=pk)
+    if test.status not in ['sample', 'processing']:
+        messages.error(request, 'This test is not awaiting a result.')
+        return redirect('lab_view')
+    form = LabResultForm(request.POST or None, instance=test)
+    if request.method == 'POST' and form.is_valid():
+        if not form.cleaned_data.get('result', '').strip():
+            form.add_error('result', 'A result is required before releasing the test.')
+        else:
+            updated = form.save(commit=False)
+            updated.status = 'ready'
+            updated.completed_at = timezone.now()
+            updated.result_entered_by = request.user
+            updated.save()
+            messages.success(request, 'Laboratory result released to the requesting doctor.')
+            return redirect('lab_view')
+    return render(request, 'laboratory/result_form.html', {
+        'form': form, 'test': test, 'page_title': 'Enter Laboratory Result', 'active_nav': 'lab',
     })
  
 # --- ADMIN USER MANAGEMENT ---
