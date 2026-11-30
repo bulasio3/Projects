@@ -49,6 +49,17 @@
 </div>
 {% endif %}
 
+{% if current_role == 'doctor' or current_role == 'admin' %}
+<div class="panel" style="margin:20px 0;">
+  <div class="panel-head"><h2><i data-lucide="flask-conical" class="head-icon"></i> Laboratory results</h2>
+    {% if current_role == 'doctor' %}<a class="btn-primary" href="{% url 'lab_request_create' %}?patient={{ patient.pk }}"><i data-lucide="plus"></i> Request test</a>{% endif %}
+  </div>
+  <div style="overflow-x:auto;"><table><thead><tr><th>Test</th><th>Requested</th><th>Priority</th><th>Status</th><th>Result</th><th>Notes</th></tr></thead><tbody>
+  {% for test in lab_tests %}<tr><td>{{ test.test_name }}</td><td>{{ test.created_at|date:system_date_format }}</td><td>{{ test.get_priority_display }}</td><td>{{ test.get_status_display }}</td><td>{{ test.result|default:"Awaiting result" }}</td><td>{{ test.result_notes|default:"—" }}</td></tr>{% empty %}<tr><td colspan="6" style="text-align:center;padding:18px;color:#718096;">No laboratory requests for this patient.</td></tr>{% endfor %}
+  </tbody></table></div>
+</div>
+{% endif %}
+
 {% if current_role == 'nurse' or current_role == 'doctor' %}
 <div class="panel" style="margin:20px 0;">
   <div class="panel-head"><h2><i data-lucide="heart-pulse" class="head-icon"></i> Vital signs history</h2>
