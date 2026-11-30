@@ -1,5 +1,5 @@
 from django import forms
-from .models import Patient, Appointment, HospitalSettings, AppointmentConfiguration, NotificationSettings, SystemPreferences
+from .models import Patient, Appointment, HospitalSettings, AppointmentConfiguration, NotificationSettings, SystemPreferences, LabTest
 
 class PatientForm(forms.ModelForm):
     class Meta:
@@ -319,3 +319,25 @@ class VitalSignsForm(forms.ModelForm):
         if systolic and diastolic and systolic <= diastolic:
             self.add_error('diastolic_bp', 'Diastolic pressure must be lower than systolic pressure.')
         return cleaned
+
+
+class LabRequestForm(forms.ModelForm):
+    class Meta:
+        model = LabTest
+        fields = ['patient', 'test_name', 'priority']
+        widgets = {
+            'patient': forms.Select(attrs={'class': 'form-control'}),
+            'test_name': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'e.g. Full blood count'}),
+            'priority': forms.Select(attrs={'class': 'form-control'}),
+        }
+
+
+class LabResultForm(forms.ModelForm):
+    class Meta:
+        model = LabTest
+        fields = ['specimen', 'result', 'result_notes']
+        widgets = {
+            'specimen': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'e.g. Blood, urine, swab'}),
+            'result': forms.Textarea(attrs={'class': 'form-control', 'rows': 5, 'placeholder': 'Enter measured findings and values'}),
+            'result_notes': forms.Textarea(attrs={'class': 'form-control', 'rows': 3, 'placeholder': 'Method, observations or limitations (optional)'}),
+        }
